@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Komuta">
 <title>Cep Komuta Merkezi</title>
 <link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
 <script>
   (function(){
     try{
@@ -50,12 +51,12 @@ header p{margin:2px 0 0;color:var(--muted);font-size:.9rem}
 #themeBtn:active{transform:scale(.92)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:16px}
 .card h2{margin:0 0 10px;font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600}
-input[type=text],input[type=date]{
+input[type=text],input[type=date],input[type=time],textarea{
   width:100%;background:var(--surface2);color:var(--text);border:1px solid var(--line);
   border-radius:14px;padding:12px 14px;font:inherit;outline:none;color-scheme:inherit}
 :root[data-theme="dark"] input{color-scheme:dark}
 :root[data-theme="light"] input{color-scheme:light}
-input:focus{border-color:var(--accent)}
+input:focus,textarea:focus{border-color:var(--accent)}
 .hint{color:var(--muted);font-size:.75rem;margin-top:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{border:1px solid var(--line);background:var(--surface2);color:var(--muted);
@@ -155,16 +156,17 @@ input:focus{border-color:var(--accent)}
 #list .section-head:first-child{ margin-top:0; padding-top:6px; }
 
 .task{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);
-  border-radius:16px;padding:12px 6px 12px 14px;margin-top:8px}
-.task .body{flex:1;min-width:0;cursor:pointer}
+  border-radius:16px;padding:8px 6px 8px 4px;margin-top:8px}
+.task .body{flex:1;min-width:0}
 .task .t{word-break:break-word}
 .task.done .t{text-decoration:line-through;color:var(--muted)}
 .task.done{opacity:.65}
 .task.arch .body{cursor:default}
 .task.arch .t{color:var(--muted)}
-.check{width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);flex:none;display:grid;place-items:center;cursor:pointer;background:none;padding:0}
-.task.done .check{background:var(--ok);border-color:var(--ok)}
-.task.done .check::after{content:"✓";color:#fff;font-size:.85rem;font-weight:800}
+.check{width:44px;height:44px;flex:none;border:0;background:none;padding:0;cursor:pointer;position:relative}
+.check::before{content:"";position:absolute;left:9px;top:9px;width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);box-sizing:border-box}
+.task.done .check::before{background:var(--ok);border-color:var(--ok)}
+.task.done .check::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:.85rem;font-weight:800}
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .tag{font-size:.7rem;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
 /* Öncelik etiket renkleri: Acil=kırmızı, Önemli=sarı/turuncu, Normal=mavi */
@@ -204,6 +206,18 @@ nav button.on{color:var(--text);background:var(--surface2)}
 .edit-chips .chip{padding:7px 12px;font-size:.8rem;min-height:34px}
 .edit-form .row{margin-top:2px}
 .edit-form .row button{min-height:42px;padding:10px 12px}
+textarea{resize:vertical;min-height:64px}
+.note{color:var(--muted);font-size:.82rem;margin-top:4px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6px 10px;min-height:32px}
+.tag.ics{color:var(--accent);border-color:var(--accent)}
+.filters.tags{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.filters.tags::-webkit-scrollbar{display:none}
+.filters.tags .chip{flex:none;padding:8px 14px}
+.banner{display:block;width:100%;margin-top:16px;padding:12px 14px;border-radius:16px;border:1px solid var(--warn);background:var(--surface);color:var(--warn);font:inherit;font-size:.85rem;text-align:left;cursor:pointer;min-height:44px}
+.banner[hidden],.ibtn[hidden]{display:none}
+.titlebar{display:flex;gap:8px;align-items:center}
+#micBtn{flex:none;width:46px;height:46px;border:1px solid var(--line);background:var(--surface2)}
+#micBtn.listening{color:var(--danger);border-color:var(--danger)}
 </style>
 </head>
 <body>
@@ -217,23 +231,36 @@ nav button.on{color:var(--text);background:var(--surface2)}
   </header>
 
   <section id="v-plan" class="view on">
+    <button type="button" class="banner" id="backupBanner" hidden></button>
     <div class="card add-card" id="addCard">
       <button type="button" class="add-toggle" id="addToggle" aria-expanded="false" aria-controls="addBody">
         <span class="add-toggle-label">＋ Yeni görev ekle</span>
         <span class="add-toggle-chevron" aria-hidden="true">▼</span>
       </button>
       <div class="add-body" id="addBody" hidden>
-        <input type="text" id="title" placeholder="Ne yapılacak?" maxlength="140" autocomplete="off" enterkeyhint="done">
+        <div class="titlebar">
+          <input type="text" id="title" placeholder="Ne yapılacak?" maxlength="140" autocomplete="off" enterkeyhint="done">
+          <button type="button" class="ibtn" id="micBtn" aria-label="Sesle yaz" hidden>🎤</button>
+        </div>
         <div class="lbl">Etiket</div>
         <div class="chips" id="tagChips"></div>
         <div class="lbl">Öncelik</div>
         <div class="chips" id="priChips"></div>
-        <div class="lbl">Tarih (isteğe bağlı)</div>
+        <div class="lbl">Tarih ve saat (isteğe bağlı)</div>
         <div class="datebar">
           <input type="date" id="dueInput" aria-label="Tarih">
+          <input type="time" id="timeInput" aria-label="Saat">
+        </div>
+        <div class="chips" id="quickChips">
           <button type="button" class="chip" data-quick="0">Bugün</button>
           <button type="button" class="chip" data-quick="1">Yarın</button>
+          <button type="button" class="chip" data-quick="sat">Hafta sonu</button>
+          <button type="button" class="chip" data-quick="mon">Haftaya</button>
         </div>
+        <div class="lbl">Tekrar</div>
+        <div class="chips" id="repChips"></div>
+        <div class="lbl">Not (isteğe bağlı)</div>
+        <textarea id="noteInput" maxlength="500" rows="2" placeholder="Ayrıntı, alt adımlar…"></textarea>
         <div style="margin-top:14px"><button class="btn" id="addBtn">Görevi ekle</button></div>
       </div>
     </div>
@@ -243,6 +270,7 @@ nav button.on{color:var(--text);background:var(--surface2)}
       <div class="progress"><i id="bar"></i></div>
       <input type="text" id="searchInput" class="search" placeholder="🔍 Görevlerde ara" autocomplete="off">
       <div class="filters" id="filters"></div>
+      <div class="filters tags" id="tagFilters"></div>
       <div id="list"></div>
       <div class="stack">
         <button class="btn ghost" id="clearDoneBtn">Tamamlananları Temizle</button>
@@ -267,12 +295,18 @@ nav button.on{color:var(--text);background:var(--surface2)}
       <h2>💾 Yedekleme</h2>
       <div class="stat"><span>Aktif görev</span><b id="sActive">0</b></div>
       <div class="stat"><span>Arşivdeki görev</span><b id="sArch">0</b></div>
+      <div class="stat"><span>Son yedek</span><b id="sLast">—</b></div>
       <div class="stack">
         <button class="btn" id="exportBtn">Yedek Al (Export JSON)</button>
         <button class="btn ghost" id="importBtn">Yedeği Geri Yükle (Import JSON)</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
       </div>
-      <div class="hint" style="margin-top:12px">Yedek, arşivi de içerir. Geri yükleme mevcut verilerin yerine geçer. Dosya telefonun İndirilenler klasörüne kaydedilir.</div>
+      <div class="hint" style="margin-top:12px">Yedek, arşivi de içerir. Geri yükleme mevcut verilerin yerine geçer. Paylaşma menüsü açılırsa Dosyalar veya Drive'a kaydet; açılmazsa dosya İndirilenler'e iner.</div>
+    </div>
+    <div class="card" id="badgeCard">
+      <h2>🔔 Simge rozeti</h2>
+      <button class="btn ghost" id="badgeBtn" type="button">Rozeti etkinleştir / yenile</button>
+      <div class="hint">Geciken ve bugünkü görev sayısı uygulama simgesinde görünür. iPhone'da bildirim izni ister; rozet uygulama açıldığında güncellenir.</div>
     </div>
     <div class="card">
       <h2>🔒 Gizlilik</h2>
@@ -300,6 +334,16 @@ nav button.on{color:var(--text);background:var(--surface2)}
   const THEME_KEY = 'cepKomuta.theme';
   const FILTER_KEY = 'cepKomuta.filter';
   const ADD_OPEN_KEY = 'cepKomuta.addOpen';
+  const TAGFILTER_KEY = 'cepKomuta.tagFilter';
+  const BACKUP_KEY = 'cepKomuta.lastBackup';
+  const REPS = [
+    {id:'',        label:'Tekrarsız'},
+    {id:'daily',   label:'Günlük'},
+    {id:'weekly',  label:'Haftalık'},
+    {id:'monthly', label:'Aylık'}
+  ];
+  const REP_LABEL = {daily:'Günlük', weekly:'Haftalık', monthly:'Aylık'};
+  const REP_RRULE = {daily:'FREQ=DAILY', weekly:'FREQ=WEEKLY', monthly:'FREQ=MONTHLY'};
   const TAGS = ['Okul','Ev','Kişisel','Alışveriş','Diğer'];
   const TAG_MIGRATE = {'Okul/Rehberlik':'Okul','Ev/Kişisel':'Ev','Yazılım':'Diğer','Teknik':'Diğer','Antrenman/Spor':'Diğer'};
   const PRI_MIGRATE = {'rutin':'normal'};
@@ -335,6 +379,7 @@ nav button.on{color:var(--text);background:var(--surface2)}
     const dim = [31, isLeapYear(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
     return d <= dim[mo - 1];
   };
+  const isTime = v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
   const fmtDate = v => v.split('-').reverse().join('.');
   const addDays = n => { const d=new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
   const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -402,6 +447,8 @@ nav button.on{color:var(--text);background:var(--surface2)}
         const p = JSON.parse(raw);
         if(p && Array.isArray(p.tasks)) state = sanitize(p, false);
       }catch(e){ return; }
+    } else if(storageOk){
+      state = {tasks:[]};
     }
     shownDay = todayStr();
     setToday();
@@ -450,6 +497,10 @@ nav button.on{color:var(--text);background:var(--surface2)}
             done: doneFlag,
             archived: !!t.archived,
             archivedAt: Number(t.archivedAt) || 0,
+            time: isTime(t.time) ? t.time : '',
+            note: typeof t.note === 'string' ? t.note.slice(0,500) : '',
+            repeat: REP_RRULE[t.repeat] ? t.repeat : '',
+            nextId: (!regenerateIds && typeof t.nextId === 'string') ? t.nextId : '',
             created: Number(t.created) || Date.now()
           });
         }
@@ -531,7 +582,7 @@ nav button.on{color:var(--text);background:var(--surface2)}
   });
 
   // ---------- Durum ----------
-  let selTag = TAGS[0], selPri = 'onemli';
+  let selTag = TAGS[0], selPri = 'onemli', selRep = '', tagFilter = 'all';
   let filter = 'all';
   let searchQuery = '';
   let editingId = null;
@@ -542,6 +593,8 @@ nav button.on{color:var(--text);background:var(--surface2)}
   try{
     const f = localStorage.getItem(FILTER_KEY);
     if(f==='all'||f==='active'||f==='done') filter=f;
+    const tf = localStorage.getItem(TAGFILTER_KEY);
+    if(tf && TAGS.includes(tf)) tagFilter = tf;
   }catch(e){}
 
   // ---------- Tarih sınırları ve bölüm belirleme ----------
@@ -568,6 +621,7 @@ nav button.on{color:var(--text);background:var(--surface2)}
   }
 
   function filterTask(t){
+    if(tagFilter !== 'all' && t.tag !== tagFilter) return false;
     if(filter === 'done') return t.done;
     if(filter === 'active') return !t.done;
     return true;
@@ -584,6 +638,18 @@ nav button.on{color:var(--text);background:var(--surface2)}
     PRIS.forEach(p=>{
       const b=el('button','chip p'+(p.id===selPri?' on':''),p.label);
       b.type='button'; b.dataset.pri=p.id; pc.appendChild(b);
+    });
+    const rc=$('repChips'); rc.innerHTML='';
+    REPS.forEach(r=>{
+      const b=el('button','chip'+(r.id===selRep?' on':''),r.label);
+      b.type='button'; b.dataset.rep=r.id; rc.appendChild(b);
+    });
+  }
+  function renderTagFilters(){
+    const tc=$('tagFilters'); tc.innerHTML='';
+    ['all'].concat(TAGS).forEach(id=>{
+      const b=el('button','chip'+(id===tagFilter?' on':''), id==='all' ? 'Tüm etiketler' : id);
+      b.type='button'; b.dataset.tagf=id; tc.appendChild(b);
     });
   }
   function renderFilters(counts){
@@ -614,6 +680,12 @@ nav button.on{color:var(--text);background:var(--surface2)}
       else if(t.due<td && !t.done && showCarry){ label+=' · gecikti'; cls='tag late'; }
       meta.appendChild(el('span',cls,label));
     }
+    if(t.time) meta.appendChild(el('span','tag due','🕐 '+t.time));
+    if(t.repeat) meta.appendChild(el('span','tag','🔁 '+REP_LABEL[t.repeat]));
+    if(showCarry && t.due && !t.done){
+      const ics=el('button','tag ics','＋ Takvim'); ics.type='button'; ics.dataset.act='ics';
+      meta.appendChild(ics);
+    }
     return meta;
   }
 
@@ -624,8 +696,9 @@ nav button.on{color:var(--text);background:var(--surface2)}
     chk.setAttribute('role','checkbox');
     chk.setAttribute('aria-checked', t.done ? 'true' : 'false');
     chk.setAttribute('aria-label', t.done ? 'Tamamlanmadı olarak işaretle' : 'Tamamlandı işaretle');
-    const body=el('div','body'); body.dataset.act='toggle';
+    const body=el('div','body');
     body.appendChild(el('div','t',t.title));
+    if(t.note) body.appendChild(el('div','note',t.note));
     body.appendChild(buildMeta(t, true, b));
     const edit=el('button','ibtn','✎'); edit.type='button'; edit.dataset.act='edit'; edit.setAttribute('aria-label','Düzenle');
     const del=el('button','ibtn del','✕'); del.type='button'; del.dataset.act='del'; del.setAttribute('aria-label','Sil');
@@ -637,13 +710,15 @@ nav button.on{color:var(--text);background:var(--surface2)}
   function visibleTasks(){ return state.tasks.filter(t => !t.archived); }
   function matchSearch(t){
     if(!searchQuery) return true;
-    return t.title.toLocaleLowerCase('tr').includes(searchQuery.toLocaleLowerCase('tr'));
+    const q = searchQuery.toLocaleLowerCase('tr');
+    return t.title.toLocaleLowerCase('tr').includes(q) || (t.note||'').toLocaleLowerCase('tr').includes(q);
   }
 
   function renderPlan(){
     const all = visibleTasks();
     const doneCount = all.filter(t=>t.done).length;
     renderFilters({all: all.length, active: all.length-doneCount, done: doneCount});
+    renderTagFilters();
     $('bar').style.width = all.length ? Math.round(doneCount/all.length*100)+'%' : '0';
 
     const b = getBounds();
@@ -660,6 +735,7 @@ nav button.on{color:var(--text);background:var(--surface2)}
     groups.forEach(arr => {
       arr.sort((a,b2)=>
         ((a.due||'9999-99-99').localeCompare(b2.due||'9999-99-99')) ||
+        ((a.time||'99:99').localeCompare(b2.time||'99:99')) ||
         (pw(a.pri)-pw(b2.pri)) ||
         (a.created-b2.created)
       );
@@ -699,7 +775,7 @@ nav button.on{color:var(--text);background:var(--surface2)}
     const row = el('div','task editing'); row.dataset.id=t.id;
     const form = el('div','edit-form');
     if(!editDraft || editDraft.id !== t.id){
-      editDraft = {id: t.id, title: t.title, tag: t.tag, pri: t.pri, due: t.due};
+      editDraft = {id: t.id, title: t.title, tag: t.tag, pri: t.pri, due: t.due, time: t.time||'', note: t.note||'', repeat: t.repeat||''};
     }
     const draft = editDraft;
 
@@ -736,6 +812,29 @@ nav button.on{color:var(--text);background:var(--surface2)}
     dueInput.setAttribute('aria-label','Tarih');
     dueInput.addEventListener('change', ()=>{ draft.due = dueInput.value; });
 
+    const timeInput = el('input');
+    timeInput.type='time'; timeInput.value=draft.time || '';
+    timeInput.setAttribute('aria-label','Saat');
+    timeInput.addEventListener('change', ()=>{ draft.time = timeInput.value; });
+    const dateRow = el('div','datebar'); dateRow.style.marginTop='0';
+    dateRow.append(dueInput, timeInput);
+
+    const repRow = el('div','edit-chips');
+    REPS.forEach(rp=>{
+      const c=el('button','chip'+(rp.id===draft.repeat?' on':''),rp.label);
+      c.type='button';
+      c.addEventListener('click', ()=>{
+        draft.repeat=rp.id;
+        repRow.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on', x===c));
+      });
+      repRow.appendChild(c);
+    });
+
+    const noteInput = el('textarea');
+    noteInput.value=draft.note || ''; noteInput.maxLength=500; noteInput.rows=2;
+    noteInput.placeholder='Not (isteğe bağlı)';
+    noteInput.addEventListener('input', ()=>{ draft.note = noteInput.value; });
+
     const btnRow = el('div','row');
     const cancelBtn = el('button','btn ghost','Vazgeç'); cancelBtn.type='button';
     cancelBtn.addEventListener('click', ()=>{ editingId=null; editDraft=null; renderPlan(); });
@@ -754,6 +853,10 @@ nav button.on{color:var(--text);background:var(--surface2)}
       cur.tag = draft.tag;
       cur.pri = draft.pri;
       cur.due = isDate(dueInput.value) ? dueInput.value : '';
+      cur.time = isTime(timeInput.value) ? timeInput.value : '';
+      cur.repeat = draft.repeat || '';
+      cur.note = noteInput.value.trim().slice(0,500);
+      if((cur.time || cur.repeat) && !cur.due) cur.due = todayStr();
       if(!save()){
         // Kayıt başarısız: önceki duruma dön, düzenleme modunda kal, kullanıcının yazdıkları korunur
         state = snap;
@@ -772,7 +875,7 @@ nav button.on{color:var(--text);background:var(--surface2)}
       else if(e.key==='Escape'){ e.preventDefault(); cancelBtn.click(); }
     });
 
-    form.append(titleInput, tagRow, priRow, dueInput, btnRow);
+    form.append(titleInput, noteInput, tagRow, priRow, dateRow, repRow, btnRow);
     row.appendChild(form);
     setTimeout(()=>{
       const a = document.activeElement;
@@ -814,7 +917,137 @@ nav button.on{color:var(--text);background:var(--surface2)}
     $('sArch').textContent = arch;
     $('archLabel').textContent = arch ? 'Arşiv ('+arch+')' : 'Arşiv';
   }
-  function render(){ renderPlan(); renderArchive(); renderStats(); }
+  // ---------- Tekrar, takvim, paylaşım, rozet, yedek bilgisi ----------
+  function stepDate(s, rep){
+    const p = s.split('-').map(Number), y=p[0], m=p[1], d=p[2];
+    if(rep === 'monthly'){
+      const nm = m % 12, ny = m === 12 ? y+1 : y;
+      const dim = [31, isLeapYear(ny)?29:28, 31,30,31,30,31,31,30,31,30,31][nm];
+      return ny+'-'+pad(nm+1)+'-'+pad(Math.min(d, dim));
+    }
+    const dt = new Date(y, m-1, d + (rep === 'weekly' ? 7 : 1));
+    return dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+  }
+  function nextDue(t){
+    const td = todayStr();
+    let nd = stepDate(t.due || td, t.repeat);
+    while(nd <= td) nd = stepDate(nd, t.repeat);
+    return nd;
+  }
+  function fmtLocal(dt){
+    return dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'T'+pad(dt.getHours())+pad(dt.getMinutes())+'00';
+  }
+  function icsEsc(s){
+    return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  }
+  function icsFold(line){
+    const out = [];
+    while(line.length > 70){ out.push(line.slice(0,70)); line = ' ' + line.slice(70); }
+    out.push(line);
+    return out.join('\r\n');
+  }
+  function buildIcs(t){
+    const p = t.due.split('-').map(Number);
+    const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cep Komuta Merkezi//TR','CALSCALE:GREGORIAN','BEGIN:VEVENT',
+      'UID:'+t.id+'@komuta',
+      'DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')];
+    let trigger;
+    if(t.time){
+      const h = +t.time.slice(0,2), mi = +t.time.slice(3,5);
+      L.push('DTSTART:'+fmtLocal(new Date(p[0],p[1]-1,p[2],h,mi)), 'DTEND:'+fmtLocal(new Date(p[0],p[1]-1,p[2],h,mi+30)));
+      trigger = '-PT10M';
+    } else {
+      L.push('DTSTART;VALUE=DATE:'+t.due.replace(/-/g,''), 'DTEND;VALUE=DATE:'+stepDate(t.due,'daily').replace(/-/g,''));
+      trigger = 'PT9H';
+    }
+    L.push('SUMMARY:'+icsEsc(t.title));
+    if(t.note) L.push('DESCRIPTION:'+icsEsc(t.note));
+    if(t.repeat) L.push('RRULE:'+REP_RRULE[t.repeat]);
+    L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(t.title),'TRIGGER:'+trigger,'END:VALARM','END:VEVENT','END:VCALENDAR');
+    return L.map(icsFold).join('\r\n') + '\r\n';
+  }
+  // Paylaşma menüsü varsa onu kullanır; iptal edilirse 'cancel', yoksa indirir.
+  async function deliverFile(blob, name, type){
+    try{
+      const file = new File([blob], name, {type});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        await navigator.share({files:[file], title:name});
+        return 'shared';
+      }
+    }catch(err){
+      if(err && err.name === 'AbortError') return 'cancel';
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    return 'download';
+  }
+  async function exportIcs(t){
+    if(!t || !isDate(t.due)){ toast('Önce tarih ekle'); return; }
+    try{
+      const blob = new Blob([buildIcs(t)], {type:'text/calendar'});
+      const r = await deliverFile(blob, 'gorev-'+t.due+'.ics', 'text/calendar');
+      if(r !== 'cancel') toast(r === 'shared' ? 'Takvime gönderildi' : '.ics dosyası indirildi');
+    }catch(e){ toast('Takvim dosyası oluşturulamadı'); }
+  }
+  function markBackup(){
+    try{ localStorage.setItem(BACKUP_KEY, String(Date.now())); }catch(e){}
+    renderBackupInfo();
+  }
+  function renderBackupInfo(){
+    let ts = 0;
+    try{ ts = Number(localStorage.getItem(BACKUP_KEY)) || 0; }catch(e){}
+    const days = ts ? Math.floor((Date.now()-ts)/864e5) : null;
+    $('sLast').textContent = ts ? (days === 0 ? 'Bugün' : days+' gün önce') : 'Hiç alınmadı';
+    const need = state.tasks.length > 0 && (!ts || days >= 7);
+    const bn = $('backupBanner');
+    bn.hidden = !need;
+    if(need) bn.textContent = ts ? '💾 Son yedek '+days+' gün önce · Yedek al' : '💾 Henüz yedek almadın · Yedek al';
+  }
+  function updateBadge(){
+    if(!('setAppBadge' in navigator)) return;
+    const td = todayStr();
+    const n = state.tasks.filter(t=>!t.archived && !t.done && t.due && t.due <= td).length;
+    try{
+      const pr = n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge();
+      if(pr && pr.catch) pr.catch(()=>{});
+    }catch(e){}
+  }
+  function initBadgeBtn(){
+    if(!('setAppBadge' in navigator)){ $('badgeCard').hidden = true; return; }
+    $('badgeBtn').addEventListener('click', async ()=>{
+      try{ if('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); }catch(e){}
+      updateBadge();
+      toast('Rozet güncellendi');
+    });
+  }
+  function initMic(){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const btn = $('micBtn');
+    if(!SR) return;
+    btn.hidden = false;
+    let rec = null, on = false;
+    btn.addEventListener('click', ()=>{
+      if(on && rec){ rec.stop(); return; }
+      rec = new SR();
+      rec.lang = 'tr-TR'; rec.interimResults = false; rec.maxAlternatives = 1;
+      rec.onresult = ev => {
+        let txt = ev.results[0][0].transcript.trim();
+        if(!txt) return;
+        const inp = $('title');
+        if(!inp.value) txt = txt.charAt(0).toLocaleUpperCase('tr') + txt.slice(1);
+        inp.value = ((inp.value ? inp.value+' ' : '') + txt).slice(0,140);
+      };
+      rec.onerror = () => toast('Ses algılanamadı');
+      rec.onend = () => { on = false; btn.classList.remove('listening'); };
+      on = true; btn.classList.add('listening');
+      try{ rec.start(); }catch(e){ on = false; btn.classList.remove('listening'); }
+    });
+  }
+
+  function render(){ renderPlan(); renderArchive(); renderStats(); renderBackupInfo(); updateBadge(); }
 
   function autoArchiveOld(){
     const td = todayStr();
@@ -910,12 +1143,15 @@ nav button.on{color:var(--text);background:var(--surface2)}
     const dueInput = $('dueInput');
     const title = titleInput.value.trim();
     if(!title){ toast('Görev başlığı boş olamaz'); titleInput.focus(); return; }
-    const due = dueInput.value;
+    let due = isDate(dueInput.value) ? dueInput.value : '';
+    const time = isTime($('timeInput').value) ? $('timeInput').value : '';
+    if((time || selRep) && !due) due = todayStr();
     const snap = snapshotState();
     state.tasks.push({
       id: newId(),
       title, tag:selTag, pri:selPri,
-      due: isDate(due) ? due : '',
+      due, time, repeat: selRep,
+      note: $('noteInput').value.trim().slice(0,500), nextId:'',
       doneDate:'', done:false, archived:false, archivedAt:0, created:Date.now()
     });
     if(!save()){
@@ -923,16 +1159,34 @@ nav button.on{color:var(--text);background:var(--surface2)}
       state = snap;
       return;
     }
-    titleInput.value=''; dueInput.value='';
-    selTag = TAGS[0]; selPri = 'onemli'; renderInputChips();
+    titleInput.value=''; dueInput.value=''; $('timeInput').value=''; $('noteInput').value='';
+    selTag = TAGS[0]; selPri = 'onemli'; selRep = ''; renderInputChips();
     render();
     setAddOpen(false);
     toast('Görev eklendi');
   }
   $('addBtn').addEventListener('click', addTask);
-  document.querySelector('.datebar').addEventListener('click', e=>{
+  $('quickChips').addEventListener('click', e=>{
     const b=e.target.closest('[data-quick]'); if(!b) return;
-    $('dueInput').value=addDays(Number(b.dataset.quick));
+    const k=b.dataset.quick, d=new Date().getDay();
+    let n;
+    if(k==='sat') n = d===0 ? 0 : 6-d;
+    else if(k==='mon') n = d===0 ? 1 : 8-d;
+    else n = Number(k);
+    $('dueInput').value=addDays(n);
+  });
+  $('repChips').addEventListener('click', e=>{
+    const b=e.target.closest('[data-rep]'); if(!b) return;
+    selRep=b.dataset.rep; renderInputChips();
+  });
+  $('tagFilters').addEventListener('click', e=>{
+    const b=e.target.closest('[data-tagf]'); if(!b) return;
+    tagFilter=b.dataset.tagf;
+    try{ localStorage.setItem(TAGFILTER_KEY, tagFilter); }catch(err){}
+    renderPlan();
+  });
+  $('backupBanner').addEventListener('click', ()=>{
+    document.querySelector('nav [data-view="backup"]').click();
   });
   $('title').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); e.target.blur(); }});
 
@@ -966,8 +1220,26 @@ nav button.on{color:var(--text);background:var(--surface2)}
       const snap = snapshotState();
       t.done=!t.done;
       t.doneDate = t.done ? todayStr() : '';
+      let msg = '';
+      if(t.done && t.repeat && !(t.nextId && state.tasks.some(x=>x.id===t.nextId))){
+        const nt = {
+          id:newId(), title:t.title, tag:t.tag, pri:t.pri, due:nextDue(t), time:t.time,
+          note:t.note, repeat:t.repeat, nextId:'', doneDate:'', done:false,
+          archived:false, archivedAt:0, created:Date.now()
+        };
+        state.tasks.push(nt);
+        t.nextId = nt.id;
+        msg = 'Sonraki: '+fmtDate(nt.due);
+      } else if(!t.done && t.nextId){
+        const j = state.tasks.findIndex(x=>x.id===t.nextId && !x.done);
+        if(j >= 0) state.tasks.splice(j,1);
+        t.nextId = '';
+      }
       if(!save()){ state = snap; render(); return; }
       render();
+      if(msg) toast(msg);
+    } else if(a==='ics'){
+      exportIcs(state.tasks[idx]);
     } else if(a==='edit'){
       editingId = state.tasks[idx].id;
       renderPlan();
@@ -1029,16 +1301,14 @@ nav button.on{color:var(--text);background:var(--surface2)}
   });
 
   // ---------- Yedekleme ----------
-  $('exportBtn').addEventListener('click', ()=>{
+  $('exportBtn').addEventListener('click', async ()=>{
     try{
-      const payload={app:'cep-komuta-merkezi',version:5,exportedAt:new Date().toISOString(),data:state};
+      const payload={app:'cep-komuta-merkezi',version:6,exportedAt:new Date().toISOString(),data:state};
       const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-      const url=URL.createObjectURL(blob);
-      const a=document.createElement('a');
-      a.href=url; a.download='komuta-yedek-'+todayStr()+'.json';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),1500);
-      toast('Yedek dosyası oluşturuldu');
+      const r=await deliverFile(blob,'komuta-yedek-'+todayStr()+'.json','application/json');
+      if(r==='cancel') return;
+      markBackup();
+      toast(r==='shared' ? 'Yedek paylaşıldı' : 'Yedek dosyası oluşturuldu');
     }catch(e){ toast('Yedekleme başarısız'); }
   });
   $('importBtn').addEventListener('click', ()=>$('importFile').click());
@@ -1088,8 +1358,18 @@ nav button.on{color:var(--text);background:var(--surface2)}
       const snap = snapshotState();
       state={tasks:[]};
       if(!save()){ state = snap; render(); return; }
+      try{ localStorage.removeItem(KEY+'.bozuk'); }catch(e){}
       render();
-      toast('Tüm veriler silindi');
+      toast('Tüm veriler silindi', {
+        action: 'Geri Al',
+        duration: 8000,
+        onAction: ()=>{
+          state = snap;
+          if(!save()){ toast('Geri alma başarısız'); return; }
+          render();
+          toast('Geri alındı');
+        }
+      });
     });
   });
 
@@ -1115,6 +1395,15 @@ nav button.on{color:var(--text);background:var(--surface2)}
     renderInputChips();
     initAddOpen();
     render();
+    try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+    initMic();
+    initBadgeBtn();
+    try{
+      if(new URLSearchParams(location.search).has('new')){
+        setAddOpen(true);
+        history.replaceState(null,'',location.pathname);
+      }
+    }catch(e){}
     if(!storageOk) toast('Uyarı: yerel depolama kullanılamıyor');
     else if(corruptFound) toast('Kayıtlı veri okunamadı, kopyası ayrı saklandı', {duration: 7000});
   }
@@ -1123,7 +1412,14 @@ nav button.on{color:var(--text);background:var(--surface2)}
 </script>
 <script>
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloading) return;
+      reloading = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 </script>
 </body>
