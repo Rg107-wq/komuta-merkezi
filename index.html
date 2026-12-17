@@ -27,13 +27,13 @@
   --bg:#0b0d12; --surface:#141821; --surface2:#1b2030; --line:#262c3d;
   --text:#e8eaf0; --muted:#8a92a6; --accent:#7c9cff; --accent2:#b18cff;
   --ok:#4ade80; --warn:#fbbf24; --danger:#f87171; --nav:rgba(20,24,33,.92);
-  --on-accent:#0b0d12;
+  --on-accent:#0b0d12; color-scheme:dark;
 }
 :root[data-theme="light"]{
   --bg:#f3f5fa; --surface:#ffffff; --surface2:#eef1f8; --line:#dde2ee;
   --text:#161a26; --muted:#667089; --accent:#4a6cf0; --accent2:#8b5cf6;
   --ok:#16a34a; --warn:#b45309; --danger:#dc2626; --nav:rgba(255,255,255,.92);
-  --on-accent:#ffffff;
+  --on-accent:#ffffff; color-scheme:light;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);
@@ -54,15 +54,12 @@ header p{margin:2px 0 0;color:var(--muted);font-size:.9rem}
 input[type=text],input[type=date],input[type=time],textarea{
   width:100%;background:var(--surface2);color:var(--text);border:1px solid var(--line);
   border-radius:14px;padding:12px 14px;font:inherit;outline:none;color-scheme:inherit}
-:root[data-theme="dark"] input{color-scheme:dark}
-:root[data-theme="light"] input{color-scheme:light}
 input:focus,textarea:focus{border-color:var(--accent)}
 .hint{color:var(--muted);font-size:.75rem;margin-top:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{border:1px solid var(--line);background:var(--surface2);color:var(--muted);
   padding:9px 14px;border-radius:999px;font:inherit;font-size:.85rem;cursor:pointer;min-height:40px}
 .chip.on{color:var(--on-accent);background:var(--accent);border-color:var(--accent);font-weight:600}
-.chip.p.on{background:var(--accent2);border-color:var(--accent2)}
 /* Öncelik seçim çiplerinde renk eşlemesi (Acil=kırmızı, Önemli=sarı, Normal=mavi) */
 .chip.p.on[data-pri="acil"]{background:var(--danger);border-color:var(--danger);color:var(--on-accent)}
 .chip.p.on[data-pri="onemli"]{background:var(--warn);border-color:var(--warn);color:var(--on-accent)}
@@ -163,6 +160,10 @@ input:focus,textarea:focus{border-color:var(--accent)}
 .task.done{opacity:.65}
 .task.arch .body{cursor:default}
 .task.arch .t{color:var(--muted)}
+/* Kaydırma: dikey kaydırma tarayıcıda kalır, yatay hareket JS'e gelir */
+#list .task:not(.editing){touch-action:pan-y;transition:transform .2s}
+#list .task.sw-done{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+#list .task.sw-del{border-color:var(--danger);box-shadow:inset -4px 0 0 var(--danger)}
 .check{width:44px;height:44px;flex:none;border:0;background:none;padding:0;cursor:pointer;position:relative}
 .check::before{content:"";position:absolute;left:9px;top:9px;width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);box-sizing:border-box}
 .task.done .check::before{background:var(--ok);border-color:var(--ok)}
@@ -272,10 +273,7 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
       <div class="filters" id="filters"></div>
       <div class="filters tags" id="tagFilters"></div>
       <div id="list"></div>
-      <div class="stack">
-        <button class="btn ghost" id="clearDoneBtn">Tamamlananları Temizle</button>
-      </div>
-      <div class="hint">Temizlenen görevler silinmez, Arşiv sekmesine taşınır.</div>
+      <div class="hint">Sağa kaydır: tamamla · Sola kaydır: sil. Tamamlananlar ertesi gün Arşiv'e taşınır.</div>
     </div>
   </section>
 
@@ -299,14 +297,10 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
       <div class="stack">
         <button class="btn" id="exportBtn">Yedek Al (Export JSON)</button>
         <button class="btn ghost" id="importBtn">Yedeği Geri Yükle (Import JSON)</button>
-        <input type="file" id="importFile" accept="application/json,.json" hidden>
+        <!-- accept yok: Drive bazı JSON dosyalarını octet-stream gösterip seçilemez yapıyor; içerik zaten doğrulanıyor -->
+        <input type="file" id="importFile" hidden>
       </div>
-      <div class="hint" style="margin-top:12px">Yedek, arşivi de içerir. Geri yükleme mevcut verilerin yerine geçer. Paylaşma menüsü açılırsa Dosyalar veya Drive'a kaydet; açılmazsa dosya İndirilenler'e iner.</div>
-    </div>
-    <div class="card" id="badgeCard">
-      <h2>🔔 Simge rozeti</h2>
-      <button class="btn ghost" id="badgeBtn" type="button">Rozeti etkinleştir / yenile</button>
-      <div class="hint">Geciken ve bugünkü görev sayısı uygulama simgesinde görünür. iPhone'da bildirim izni ister; rozet uygulama açıldığında güncellenir.</div>
+      <div class="hint" style="margin-top:12px">Yedek, arşivi de içerir. Geri yükleme mevcut verilerin yerine geçer. Yedek dosyası İndirilenler klasörüne iner; oradan Drive'a kopyalayabilirsin.</div>
     </div>
     <div class="card">
       <h2>🔒 Gizlilik</h2>
@@ -396,13 +390,9 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
     $('themeColorMeta').setAttribute('content', t==='light' ? '#f3f5fa' : '#0b0d12');
     $('themeBtn').textContent = t==='light' ? '🌙' : '☀️';
   }
+  // <head> betiği data-theme'i zaten kayıtlı/sistem temasına göre ayarlıyor
   function initTheme(){
-    let t = document.documentElement.getAttribute('data-theme');
-    if(t !== 'light' && t !== 'dark'){
-      try{ const s = localStorage.getItem(THEME_KEY); if(s==='light'||s==='dark') t=s; }catch(e){}
-    }
-    if(t !== 'light' && t !== 'dark') t='dark';
-    applyTheme(t);
+    applyTheme(document.documentElement.getAttribute('data-theme')==='light' ? 'light' : 'dark');
   }
   $('themeBtn').addEventListener('click', ()=>{
     const next = document.documentElement.getAttribute('data-theme')==='light' ? 'dark' : 'light';
@@ -501,6 +491,7 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
             note: typeof t.note === 'string' ? t.note.slice(0,500) : '',
             repeat: REP_RRULE[t.repeat] ? t.repeat : '',
             nextId: (!regenerateIds && typeof t.nextId === 'string') ? t.nextId : '',
+            mday: (+t.mday >= 1 && +t.mday <= 31) ? +t.mday : 0,
             created: Number(t.created) || Date.now()
           });
         }
@@ -592,7 +583,7 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
 
   try{
     const f = localStorage.getItem(FILTER_KEY);
-    if(f==='all'||f==='active'||f==='done') filter=f;
+    if(f==='all'||f==='active') filter=f;
     const tf = localStorage.getItem(TAGFILTER_KEY);
     if(tf && TAGS.includes(tf)) tagFilter = tf;
   }catch(e){}
@@ -622,7 +613,6 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
 
   function filterTask(t){
     if(tagFilter !== 'all' && t.tag !== tagFilter) return false;
-    if(filter === 'done') return t.done;
     if(filter === 'active') return !t.done;
     return true;
   }
@@ -656,8 +646,7 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
     const fc=$('filters'); fc.innerHTML='';
     const map = [
       ['all','Tümü',counts.all],
-      ['active','Aktif',counts.active],
-      ['done','Biten',counts.done]
+      ['active','Aktif',counts.active]
     ];
     map.forEach(([id,l,n])=>{
       const b=el('button','chip'+(id===filter?' on':''), l+' ('+n+')');
@@ -717,7 +706,7 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
   function renderPlan(){
     const all = visibleTasks();
     const doneCount = all.filter(t=>t.done).length;
-    renderFilters({all: all.length, active: all.length-doneCount, done: doneCount});
+    renderFilters({all: all.length, active: all.length-doneCount});
     renderTagFilters();
     $('bar').style.width = all.length ? Math.round(doneCount/all.length*100)+'%' : '0';
 
@@ -765,16 +754,14 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
       if(all.length) msg = searchQuery ? 'Aramaya uyan görev yok.' : 'Bu filtrede görev yok.';
       box.appendChild(el('div','empty', msg));
     }
-
-    const btn=$('clearDoneBtn');
-    btn.disabled = doneCount===0;
-    btn.textContent = doneCount ? 'Tamamlananları Temizle ('+doneCount+')' : 'Tamamlananları Temizle';
   }
 
   function buildEditRow(t){
     const row = el('div','task editing'); row.dataset.id=t.id;
     const form = el('div','edit-form');
-    if(!editDraft || editDraft.id !== t.id){
+    // Odak yalnızca düzenleme ilk açıldığında; sonraki render'larda klavye açılmasın
+    const fresh = !editDraft || editDraft.id !== t.id;
+    if(fresh){
       editDraft = {id: t.id, title: t.title, tag: t.tag, pri: t.pri, due: t.due, time: t.time||'', note: t.note||'', repeat: t.repeat||''};
     }
     const draft = editDraft;
@@ -855,6 +842,7 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
       cur.due = isDate(dueInput.value) ? dueInput.value : '';
       cur.time = isTime(timeInput.value) ? timeInput.value : '';
       cur.repeat = draft.repeat || '';
+      cur.mday = 0;
       cur.note = noteInput.value.trim().slice(0,500);
       if((cur.time || cur.repeat) && !cur.due) cur.due = todayStr();
       if(!save()){
@@ -877,11 +865,7 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
 
     form.append(titleInput, noteInput, tagRow, priRow, dateRow, repRow, btnRow);
     row.appendChild(form);
-    setTimeout(()=>{
-      const a = document.activeElement;
-      if(a && a.id === 'searchInput') return;
-      titleInput.focus();
-    }, 0);
+    if(fresh) setTimeout(()=>titleInput.focus(), 0);
     return row;
   }
 
@@ -918,33 +902,40 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
     $('archLabel').textContent = arch ? 'Arşiv ('+arch+')' : 'Arşiv';
   }
   // ---------- Tekrar, takvim, paylaşım, rozet, yedek bilgisi ----------
-  function stepDate(s, rep){
+  // anchor: aylık tekrarda asıl gün (31 → 28 Şub → 31 Mar; kırpılan gün kaymaz)
+  function stepDate(s, rep, anchor){
     const p = s.split('-').map(Number), y=p[0], m=p[1], d=p[2];
     if(rep === 'monthly'){
       const nm = m % 12, ny = m === 12 ? y+1 : y;
       const dim = [31, isLeapYear(ny)?29:28, 31,30,31,30,31,31,30,31,30,31][nm];
-      return ny+'-'+pad(nm+1)+'-'+pad(Math.min(d, dim));
+      return ny+'-'+pad(nm+1)+'-'+pad(Math.min(anchor || d, dim));
     }
     const dt = new Date(y, m-1, d + (rep === 'weekly' ? 7 : 1));
     return dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
   }
+  function anchorDay(t){ return t.mday || +(t.due || todayStr()).slice(8); }
   function nextDue(t){
-    const td = todayStr();
-    let nd = stepDate(t.due || td, t.repeat);
-    while(nd <= td) nd = stepDate(nd, t.repeat);
+    const td = todayStr(), a = anchorDay(t);
+    let nd = stepDate(t.due || td, t.repeat, a);
+    while(nd <= td) nd = stepDate(nd, t.repeat, a);
     return nd;
   }
   function fmtLocal(dt){
     return dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'T'+pad(dt.getHours())+pad(dt.getMinutes())+'00';
   }
   function icsEsc(s){
-    return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+    return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
   }
+  // RFC 5545: satır en fazla 75 bayt (UTF-8); for..of harfi/emojiyi bölmez
+  const utf8 = new TextEncoder();
   function icsFold(line){
-    const out = [];
-    while(line.length > 70){ out.push(line.slice(0,70)); line = ' ' + line.slice(70); }
-    out.push(line);
-    return out.join('\r\n');
+    let out = '', len = 0;
+    for(const ch of line){
+      const n = utf8.encode(ch).length;
+      if(len + n > 75){ out += '\r\n '; len = 1; }
+      out += ch; len += n;
+    }
+    return out;
   }
   function buildIcs(t){
     const p = t.due.split('-').map(Number);
@@ -1006,23 +997,6 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
     bn.hidden = !need;
     if(need) bn.textContent = ts ? '💾 Son yedek '+days+' gün önce · Yedek al' : '💾 Henüz yedek almadın · Yedek al';
   }
-  function updateBadge(){
-    if(!('setAppBadge' in navigator)) return;
-    const td = todayStr();
-    const n = state.tasks.filter(t=>!t.archived && !t.done && t.due && t.due <= td).length;
-    try{
-      const pr = n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge();
-      if(pr && pr.catch) pr.catch(()=>{});
-    }catch(e){}
-  }
-  function initBadgeBtn(){
-    if(!('setAppBadge' in navigator)){ $('badgeCard').hidden = true; return; }
-    $('badgeBtn').addEventListener('click', async ()=>{
-      try{ if('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); }catch(e){}
-      updateBadge();
-      toast('Rozet güncellendi');
-    });
-  }
   function initMic(){
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const btn = $('micBtn');
@@ -1047,7 +1021,7 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
     });
   }
 
-  function render(){ renderPlan(); renderArchive(); renderStats(); renderBackupInfo(); updateBadge(); }
+  function render(){ renderPlan(); renderArchive(); renderStats(); renderBackupInfo(); }
 
   function autoArchiveOld(){
     const td = todayStr();
@@ -1160,12 +1134,13 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
       return;
     }
     titleInput.value=''; dueInput.value=''; $('timeInput').value=''; $('noteInput').value='';
-    selTag = TAGS[0]; selPri = 'onemli'; selRep = ''; renderInputChips();
+    selTag = TAGS[0]; selPri = 'onemli'; selRep = ''; renderInputChips(); markQuick(null);
     render();
     setAddOpen(false);
     toast('Görev eklendi');
   }
   $('addBtn').addEventListener('click', addTask);
+  const markQuick = b => $('quickChips').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on', x===b));
   $('quickChips').addEventListener('click', e=>{
     const b=e.target.closest('[data-quick]'); if(!b) return;
     const k=b.dataset.quick, d=new Date().getDay();
@@ -1174,7 +1149,9 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
     else if(k==='mon') n = d===0 ? 1 : 8-d;
     else n = Number(k);
     $('dueInput').value=addDays(n);
+    markQuick(b);
   });
+  $('dueInput').addEventListener('input', ()=>markQuick(null));
   $('repChips').addEventListener('click', e=>{
     const b=e.target.closest('[data-rep]'); if(!b) return;
     selRep=b.dataset.rep; renderInputChips();
@@ -1188,7 +1165,7 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
   $('backupBanner').addEventListener('click', ()=>{
     document.querySelector('nav [data-view="backup"]').click();
   });
-  $('title').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); e.target.blur(); }});
+  $('title').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); addTask(); }});
 
   $('tagChips').addEventListener('click', e=>{
     const b=e.target.closest('[data-tag]'); if(!b) return;
@@ -1209,6 +1186,34 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
     renderPlan();
   });
 
+  function toggleTask(id){
+    const t=state.tasks.find(x=>x.id===id); if(!t) return;
+    const snap = snapshotState();
+    t.done=!t.done;
+    t.doneDate = t.done ? todayStr() : '';
+    let msg = '';
+    if(t.done && t.repeat && !(t.nextId && state.tasks.some(x=>x.id===t.nextId))){
+      const nt = {
+        id:newId(), title:t.title, tag:t.tag, pri:t.pri, due:nextDue(t), time:t.time,
+        note:t.note, repeat:t.repeat, nextId:'', mday:anchorDay(t), doneDate:'', done:false,
+        archived:false, archivedAt:0, created:Date.now()
+      };
+      state.tasks.push(nt);
+      t.nextId = nt.id;
+      msg = 'Sonraki: '+fmtDate(nt.due);
+    } else if(!t.done && t.nextId){
+      // Sonraki görev zaten tamamlandıysa bağı koru; yoksa yeniden işaretlemede kopya oluşur
+      const j = state.tasks.findIndex(x=>x.id===t.nextId);
+      if(j < 0 || !state.tasks[j].done){
+        if(j >= 0) state.tasks.splice(j,1);
+        t.nextId = '';
+      }
+    }
+    if(!save()){ state = snap; render(); return; }
+    render();
+    if(msg) toast(msg);
+  }
+
   $('list').addEventListener('click', e=>{
     if(e.target.closest('.edit-form')) return;
     const row=e.target.closest('.task'); if(!row) return;
@@ -1216,28 +1221,7 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
     const idx=state.tasks.findIndex(t=>t.id===row.dataset.id); if(idx<0) return;
     const a = act.dataset.act;
     if(a==='toggle'){
-      const t=state.tasks[idx];
-      const snap = snapshotState();
-      t.done=!t.done;
-      t.doneDate = t.done ? todayStr() : '';
-      let msg = '';
-      if(t.done && t.repeat && !(t.nextId && state.tasks.some(x=>x.id===t.nextId))){
-        const nt = {
-          id:newId(), title:t.title, tag:t.tag, pri:t.pri, due:nextDue(t), time:t.time,
-          note:t.note, repeat:t.repeat, nextId:'', doneDate:'', done:false,
-          archived:false, archivedAt:0, created:Date.now()
-        };
-        state.tasks.push(nt);
-        t.nextId = nt.id;
-        msg = 'Sonraki: '+fmtDate(nt.due);
-      } else if(!t.done && t.nextId){
-        const j = state.tasks.findIndex(x=>x.id===t.nextId && !x.done);
-        if(j >= 0) state.tasks.splice(j,1);
-        t.nextId = '';
-      }
-      if(!save()){ state = snap; render(); return; }
-      render();
-      if(msg) toast(msg);
+      toggleTask(row.dataset.id);
     } else if(a==='ics'){
       exportIcs(state.tasks[idx]);
     } else if(a==='edit'){
@@ -1248,16 +1232,47 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
     }
   });
 
-  $('clearDoneBtn').addEventListener('click', ()=>{
-    const vis = new Set(visibleTasks().filter(t=>t.done).map(t=>t.id));
-    if(!vis.size) return;
-    const snap = snapshotState();
-    const now=Date.now();
-    state.tasks.forEach(t=>{ if(vis.has(t.id)){ t.archived=true; t.archivedAt=now; } });
-    if(!save()){ state = snap; render(); return; }
-    render();
-    toast(vis.size+' görev arşive taşındı');
+  // ---------- Kaydırarak tamamla / sil (yalnızca dokunmatik) ----------
+  const SWIPE_MIN = 80;
+  let swipe = null, swipeEndAt = 0;
+  $('list').addEventListener('pointerdown', e=>{
+    const row = e.target.closest('.task');
+    if(!row || row.classList.contains('editing') || e.pointerType === 'mouse') return;
+    swipe = {row, x:e.clientX, y:e.clientY, dx:0, on:false};
   });
+  $('list').addEventListener('pointermove', e=>{
+    if(!swipe) return;
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+    if(!swipe.on){
+      if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ swipe = null; return; }
+      if(Math.abs(dx) < 10) return;
+      swipe.on = true;
+      swipe.row.style.transition = 'none';
+      try{ swipe.row.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    swipe.dx = dx;
+    swipe.row.style.transform = 'translateX('+dx+'px)';
+    swipe.row.classList.toggle('sw-done', dx > SWIPE_MIN);
+    swipe.row.classList.toggle('sw-del', dx < -SWIPE_MIN);
+  });
+  function endSwipe(apply){
+    if(!swipe) return;
+    const {row, dx, on} = swipe;
+    swipe = null;
+    if(!on) return;
+    swipeEndAt = Date.now();
+    row.style.transition = ''; row.style.transform = '';
+    row.classList.remove('sw-done','sw-del');
+    if(!apply) return;
+    if(dx > SWIPE_MIN) toggleTask(row.dataset.id);
+    else if(dx < -SWIPE_MIN) deleteTask(row.dataset.id);
+  }
+  $('list').addEventListener('pointerup', ()=>endSwipe(true));
+  $('list').addEventListener('pointercancel', ()=>endSwipe(false));
+  // Kaydırmanın sonunda gelen tıklama butona basılmış sayılmasın
+  $('list').addEventListener('click', e=>{
+    if(Date.now() - swipeEndAt < 400){ e.stopPropagation(); e.preventDefault(); }
+  }, true);
 
   $('archList').addEventListener('click', e=>{
     const row=e.target.closest('.task'); if(!row) return;
@@ -1283,7 +1298,17 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
       state.tasks = state.tasks.filter(t=>!t.archived);
       if(!save()){ state = snap; render(); return; }
       render();
-      toast('Arşiv boşaltıldı');
+      toast('Arşiv boşaltıldı', {
+        action: 'Geri Al',
+        duration: 8000,
+        onAction: ()=>{
+          const cur = state;
+          state = snap;
+          if(!save()){ state = cur; toast('Geri alma başarısız'); return; }
+          render();
+          toast('Geri alındı');
+        }
+      });
     });
   });
 
@@ -1358,7 +1383,8 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
       const snap = snapshotState();
       state={tasks:[]};
       if(!save()){ state = snap; render(); return; }
-      try{ localStorage.removeItem(KEY+'.bozuk'); }catch(e){}
+      let bozuk = null;
+      try{ bozuk = localStorage.getItem(KEY+'.bozuk'); localStorage.removeItem(KEY+'.bozuk'); }catch(e){}
       render();
       toast('Tüm veriler silindi', {
         action: 'Geri Al',
@@ -1366,6 +1392,7 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
         onAction: ()=>{
           state = snap;
           if(!save()){ toast('Geri alma başarısız'); return; }
+          if(bozuk) try{ localStorage.setItem(KEY+'.bozuk', bozuk); }catch(e){}
           render();
           toast('Geri alındı');
         }
@@ -1397,7 +1424,6 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
     render();
     try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
     initMic();
-    initBadgeBtn();
     try{
       if(new URLSearchParams(location.search).has('new')){
         setAddOpen(true);
@@ -1414,10 +1440,18 @@ button.tag{background:none;font:inherit;font-size:.7rem;cursor:pointer;padding:6
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller;
     let reloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController || reloading) return;
+    // Yazılmamış form/düzenleme varken yenileme; uygulama arka plana geçince tekrar dene
+    const busy = () => document.querySelector('.task.editing') ||
+      ['title', 'noteInput'].some(id => document.getElementById(id).value.trim());
+    const tryReload = () => {
+      if (reloading || busy()) return;
       reloading = true;
       location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) return;
+      tryReload();
+      document.addEventListener('visibilitychange', () => { if (document.hidden) tryReload(); });
     });
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
